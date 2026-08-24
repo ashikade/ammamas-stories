@@ -1,0 +1,11 @@
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Playfair+Display:wght@700;800&display=swap');
+@tailwind base; @tailwind components; @tailwind utilities;
+@layer base { * { @apply border-ink/10; } body { @apply bg-cream text-ink antialiased; } button, a, input { @apply focus-visible:outline focus-visible:outline-4 focus-visible:outline-lilac/40 focus-visible:outline-offset-2; } }
+@layer components { .shell { @apply mx-auto w-full max-w-6xl px-5 sm:px-8; } .card { @apply rounded-[2rem] border border-white/70 bg-white shadow-soft; } .btn { @apply inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 font-extrabold transition hover:-translate-y-0.5 active:translate-y-0 disabled:pointer-events-none disabled:opacity-60; } .btn-primary { @apply btn bg-lilac text-white shadow-[0_5px_0_#165795] hover:bg-[#3D88D1]; } .btn-yellow { @apply btn bg-sunshine text-ink shadow-[0_5px_0_#d7a925] hover:bg-[#FAD867]; } .spark { @apply absolute select-none text-sunshine; animation: float 4s ease-in-out infinite; } }
+@keyframes float { 50% { transform: translateY(-10px) rotate(8deg); } }
+@keyframes bob { 50% { transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { *,::before,::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+/* The original utility values below are kept as class names but recolored for Ammama's blue-and-sunshine palette. */
+.bg-\[\#f0edff\], .bg-\[\#eeeaff\], .bg-\[\#f1edff\], .bg-\[\#ede8ff\] { background-color: #e8f4ff !important; }
+.bg-\[\#34284e\], .bg-\[\#382956\] { background-color: #164e83 !important; }
