@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { looksLikeGibberish } from "@/lib/story-safety";
 
@@ -15,6 +15,7 @@ export function StoryBuilder() {
   const [error, setError] = useState("");
   const [showGibberish, setShowGibberish] = useState(false);
   const [loading, setLoading] = useState(false);
+  const pendingStoryId = useRef<string | null>(null);
   const router = useRouter();
   const update = (index: number, value: string) => setIdeas((old) => old.map((idea, i) => i === index ? value : idea));
 
@@ -24,9 +25,11 @@ export function StoryBuilder() {
     if (valid.some(looksLikeGibberish)) { setShowGibberish(true); return; }
     setError(""); setLoading(true);
     try {
-      const response = await fetch("/api/create-story", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ideas: valid, mood, length }) });
+      pendingStoryId.current ??= crypto.randomUUID();
+      const response = await fetch("/api/create-story", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ideas: valid, mood, length, storyId: pendingStoryId.current }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
+      pendingStoryId.current = null;
       router.push(`/stories/${data.id}`); router.refresh();
     } catch (reason) {
       setError(reason instanceof Error && reason.message ? reason.message : "Oops! Our story machine got a little tangled. Let’s try again. ✨");

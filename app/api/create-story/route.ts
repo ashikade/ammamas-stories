@@ -37,6 +37,7 @@ export async function POST(request: Request) {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return NextResponse.json({ error: "Please log in before creating a story." }, { status: 401 });
     const body = await request.json();
+    const storyId = typeof body.storyId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.storyId) ? body.storyId : crypto.randomUUID();
     const ideas = cleanIdeas(body.ideas);
     if (ideas.length < 3) return NextResponse.json({ error: "Choose at least 3 fun ideas first!" }, { status: 400 });
     if (ideas.some((idea) => idea.length > 60 || !isSafe(idea) || looksLikeGibberish(idea))) return NextResponse.json({ error: "Hmm, one of those ideas looks a little scrambled. Try a real word, place, animal, or silly thing instead!" }, { status: 400 });
@@ -44,9 +45,13 @@ export async function POST(request: Request) {
     let story = await tellGemini(prompt);
     if (story.story && (!isGoodLength(story.story) || !usesSimpleSentences(story.story))) story = await tellGemini(`Rewrite this as exactly 18 to 22 very short sentences, totaling 90 to 145 words. Keep every idea and the happy ending. Use only familiar words. Each sentence must have three to seven words, preferably five or six: ${JSON.stringify(story)}`, 0.5);
     if (!story.title || !story.story || !isSafe(story.story) || !isGoodLength(story.story) || !usesSimpleSentences(story.story)) return NextResponse.json({ error: "Oops! Our story machine got a little tangled. Let’s try again. ✨" }, { status: 502 });
-    const { data, error } = await supabase.from("stories").insert({ user_id: user.id, title: story.title.trim().slice(0, 100), story_text: story.story.trim(), keywords: ideas, mood: String(body.mood || "Surprise Me").slice(0, 40), word_count: words(story.story) }).select("id").single();
-    if (error || !data) throw error || new Error("Story save failed");
-    return NextResponse.json({ id: data.id });
+    const { error } = await supabase.from("stories").insert({ id: storyId, user_id: user.id, title: story.title.trim().slice(0, 100), story_text: story.story.trim(), keywords: ideas, mood: String(body.mood || "Surprise Me").slice(0, 40), word_count: words(story.story) });
+    if (error && error.code !== "23505") throw error;
+    if (error?.code === "23505") {
+      const { data: existing, error: existingError } = await supabase.from("stories").select("id").eq("id", storyId).single();
+      if (existingError || !existing) throw existingError || new Error("Story save failed");
+    }
+    return NextResponse.json({ id: storyId });
   } catch (error) {
     console.error("create-story failed", error);
     return NextResponse.json({ error: "Oops! Our story machine got a little tangled. Let’s try again. ✨" }, { status: 500 });
